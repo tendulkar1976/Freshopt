@@ -53,7 +53,15 @@ def calculate_order_quantity(
     if isinstance(inventory_position, bool) or not isinstance(inventory_position, int):
         raise ValueError("inventory_position must be an integer")
 
-    critical_ratio = underage_cost / (underage_cost + overage_cost)
+    cost_scale = max(underage_cost, overage_cost)
+    scaled_underage = underage_cost / cost_scale
+    scaled_overage = overage_cost / cost_scale
+    critical_ratio = scaled_underage / (scaled_underage + scaled_overage)
+    if not 0 < critical_ratio < 1:
+        raise ValueError("cost ratio is outside the representable range")
     horizon = min(lead_time_days + review_period_days, shelf_life_days)
-    target_stock = _poisson_quantile(daily_mean * horizon, critical_ratio)
+    forecast_mean = daily_mean * horizon
+    if not isfinite(forecast_mean):
+        raise ValueError("forecast demand must be finite")
+    target_stock = _poisson_quantile(forecast_mean, critical_ratio)
     return max(0, target_stock - inventory_position)

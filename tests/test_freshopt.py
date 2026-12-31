@@ -59,6 +59,15 @@ class ReplenishmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "costs must be positive"):
             calculate_order_quantity(2, 0, 1, 10, 0, 0, 1)
 
+    def test_large_finite_costs_keep_a_valid_critical_ratio(self):
+        quantity = calculate_order_quantity(1, 0, 1, 10, 0, 1e308, 1e308)
+
+        self.assertEqual(quantity, 1)
+
+    def test_non_finite_forecast_mean_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "forecast demand must be finite"):
+            calculate_order_quantity(1e308, 0, 10, 10, 0, 1, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
